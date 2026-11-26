@@ -18,7 +18,12 @@ What it does, without asking you to copy anything by hand:
 
 With --dual it also installs the multi-agent mode from EEEMIAD-dual (role playbooks in eee/playbooks/,
 dual templates in eee/kit/templates/, Claude Code adapters in .claude/). --harness names the agent tools
-that will work in the project (claude, codex, gemini), so each one finds its entry point.
+that will work in the project (claude, codex, gemini, antigravity, opencode), so each one finds its entry point.
+
+With --herdr (implies --dual) it also prepares several harnesses working at once over herdr (EEEMIAD-dual
+docs 05): the orchestrator playbook, the reading-round package in eee/handoff/r1/, the checker
+tools/eee/check_reading.py with its disagreeable pair and, for Claude Code, the lock in .claude/settings.json
+that denies typing into another agent's pane.
 
 It never overwrites an existing file and refuses a destination that already has an AGENTS.md.
 Requires Python >= 3.8; the gate also needs bash (Linux, macOS, WSL or Git Bash on Windows).
@@ -42,7 +47,7 @@ if sys.version_info < (3, 8):
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 HARNESS = REPO / "examples" / "verification-harness"
-HARNESSES = ("claude", "codex", "gemini")
+HARNESSES = ("claude", "codex", "gemini", "antigravity", "opencode")
 HARNESS_FILES = ["verify_hierarchy.py", "check_falsification.py", "gate.sh",
                  "typescript/verify_hierarchy_ts.py", "typescript/check_falsification_ts.py",
                  "typescript/sweep_ts.py", "typescript/README.md"]
@@ -107,10 +112,29 @@ GATE_REQUIRE=""
 GATE_SUITE=""
 """,
         "refuse_dual": "recusado: EEEMIAD-dual não encontrado (falta kit/playbooks/pt) em {d}; clone-o ou passe --dual <pasta>",
-        "refuse_harness": "recusado: harness desconhecido {h}; use claude, codex ou gemini",
+        "refuse_harness": "recusado: harness desconhecido {h}; use claude, codex, gemini, antigravity ou opencode",
+        "refuse_herdr": "recusado: o EEEMIAD-dual em {d} não tem o kit do herdr (kit/herdr/pt); atualize-o (v0.6.0 ou mais nova)",
+        "herdr_log": " Transporte herdr: rodada de leitura em `eee/handoff/r1/`, verificador `tools/eee/check_reading.py`.",
+        "herdr_pending": ("Rodada de leitura com herdr (`eee/handoff/r1/`): cada agente lê o projeto e responde ao pacote; conferência cruzada por harness diferente; registrar no diário", "quem decide inicia; operador atende todo pedido de permissão"),
+        "handoff_row": "| `eee/handoff/` | pacotes e respostas entre agentes, por arco ou rodada (EEEMIAD-dual docs 05) |\n",
+        "next_herdr": """
+Modo dual com herdr (EEEMIAD-dual docs/pt/05-varios-harnesses.md):
+  1. Na pasta do projeto: cd {d} && herdr
+  2. No primeiro pane, inicie o orquestrador (ex.: claude) e cole:
+
+     Leia o AGENTS.md e o eee/playbooks/orchestrator.md. Você é o orquestrador da rodada r1.
+     Rode `herdr --skill` e siga-o. Antes de criar panes, confira que `herdr pane send-keys`
+     é negado. Inicie um agente por kind do herdr ({harnesses}), com --no-focus, e mande a cada um
+     só a linha: "Siga o pacote em eee/handoff/r1/01-reading-package.md; seu nome é <nome>."
+     Espere done, rode tools/eee/check_reading.py em cada resposta, faça a conferência
+     cruzada (harness diferente do autor) e registre no eee/log.md. Se um agente ficar
+     blocked, pare e me avise.
+
+  3. Atenda você mesmo a todo pedido de permissão que aparecer nos panes.
+""",
         "dual_log": " Modo dual: EEEMIAD-dual {ver} ({commit}), playbooks em `eee/playbooks/`.",
         "dual_pending": ("Modo dual: decidir os papéis do primeiro arco (quem decide, constrói, escreve o oráculo e confere: harness, modelo, worktree) e registrar no charter (`roles:`); quem confere não é quem fez", "quem decide"),
-        "codex_note": "codex: lê o AGENTS.md diretamente; nenhum adaptador necessário.",
+        "codex_note": "{h}: lê o AGENTS.md diretamente; nenhum adaptador necessário.",
         "gemini": "@AGENTS.md\n\nAdaptador para ferramentas que leem GEMINI.md. O conteúdo canônico está em `AGENTS.md` e `eee/`; não acrescente regras aqui.\n",
         "done": "Projeto criado em {d}",
         "next": """
@@ -184,10 +208,29 @@ GATE_REQUIRE=""
 GATE_SUITE=""
 """,
         "refuse_dual": "refused: EEEMIAD-dual not found (kit/playbooks/en missing) at {d}; clone it or pass --dual <folder>",
-        "refuse_harness": "refused: unknown harness {h}; use claude, codex or gemini",
+        "refuse_harness": "refused: unknown harness {h}; use claude, codex, gemini, antigravity or opencode",
+        "refuse_herdr": "refused: the EEEMIAD-dual at {d} has no herdr kit (kit/herdr/en); update it (v0.6.0 or newer)",
+        "herdr_log": " herdr transport: reading round in `eee/handoff/r1/`, checker `tools/eee/check_reading.py`.",
+        "herdr_pending": ("Reading round over herdr (`eee/handoff/r1/`): each agent reads the project and answers the package; cross-check by a different harness; record in the journal", "who decides starts it; the operator answers every permission prompt"),
+        "handoff_row": "| `eee/handoff/` | packages and answers between agents, per arc or round (EEEMIAD-dual docs 05) |\n",
+        "next_herdr": """
+Dual mode over herdr (EEEMIAD-dual docs/en/05-multiple-harnesses.md):
+  1. In the project folder: cd {d} && herdr
+  2. In the first pane, start the orchestrator (e.g. claude) and paste:
+
+     Read AGENTS.md and eee/playbooks/orchestrator.md. You orchestrate round r1.
+     Run `herdr --skill` and follow it. Before creating panes, check that
+     `herdr pane send-keys` is denied. Start one agent per herdr kind ({harnesses}), with
+     --no-focus, and send each one only the line: "Follow the package in
+     eee/handoff/r1/01-reading-package.md; your name is <name>." Wait for done, run
+     tools/eee/check_reading.py on each answer, run the cross-check (harness different
+     from the author's) and record it in eee/log.md. If an agent is blocked, stop and tell me.
+
+  3. Answer every permission prompt that shows up in the panes yourself.
+""",
         "dual_log": " Dual mode: EEEMIAD-dual {ver} ({commit}), playbooks in `eee/playbooks/`.",
         "dual_pending": ("Dual mode: decide the first arc's roles (who decides, builds, writes the oracle and checks: harness, model, worktree) and record them in the charter (`roles:`); who checks is not who built", "who decides"),
-        "codex_note": "codex: reads AGENTS.md directly; no adapter needed.",
+        "codex_note": "{h}: reads AGENTS.md directly; no adapter needed.",
         "gemini": "@AGENTS.md\n\nAdapter for tools that read GEMINI.md. The canonical content is in `AGENTS.md` and `eee/`; do not add rules here.\n",
         "done": "Project created at {d}",
         "next": """
@@ -292,8 +335,11 @@ def main(argv=None) -> int:
     ap.add_argument("--stack", choices=["py", "ts"], default="py", help="verifier flavour: py or ts (Next.js/TypeScript)")
     ap.add_argument("--dual", nargs="?", const="", default=None, metavar="EEEMIAD-DUAL",
                     help="install the multi-agent mode from EEEMIAD-dual (default folder: next to EEEMIAD)")
-    ap.add_argument("--harness", default="claude",
-                    help="comma-separated agent tools that will work here: claude, codex, gemini (default: claude)")
+    ap.add_argument("--herdr", action="store_true",
+                    help="several harnesses at once over herdr (implies --dual): orchestrator, reading round, checker, H1 lock")
+    ap.add_argument("--harness", default=None,
+                    help="comma-separated agent tools that will work here: claude, codex, gemini, antigravity, opencode "
+                         "(default: claude; with --herdr: claude,codex)")
     ap.add_argument("--sem-git", "--no-git", dest="no_git", action="store_true")
     ap.add_argument("--sim", "--yes", dest="yes", action="store_true", help="never ask; use defaults")
     a = ap.parse_args(argv)
@@ -305,15 +351,19 @@ def main(argv=None) -> int:
     if (dest / "AGENTS.md").exists():
         print(t["refuse_agents"].format(d=dest)); return 2
 
-    harnesses = [h.strip() for h in a.harness.split(",") if h.strip()]
+    harnesses = [h.strip() for h in (a.harness or ("claude,codex" if a.herdr else "claude")).split(",") if h.strip()]
     bad = [h for h in harnesses if h not in HARNESSES]
     if bad:
         print(t["refuse_harness"].format(h=", ".join(bad))); return 2
     dual = None
+    if a.herdr and a.dual is None:
+        a.dual = ""
     if a.dual is not None:
         dual = Path(a.dual).expanduser().resolve() if a.dual else REPO.parent / "EEEMIAD-dual"
         if not (dual / "kit" / "playbooks" / a.lang).is_dir():
             print(t["refuse_dual"].format(d=dual)); return 2
+        if a.herdr and not (dual / "kit" / "herdr" / a.lang).is_dir():
+            print(t["refuse_herdr"].format(d=dual)); return 2
 
     interactive = sys.stdin.isatty() and not a.yes
     name = a.name or (ask(t["ask_name"], dest.name) if interactive else dest.name)
@@ -351,11 +401,18 @@ def main(argv=None) -> int:
         if "claude" in harnesses:
             adapters = dual / "kit" / "adapters" / a.lang / "claude"
             dual_files += [(f, ".claude/" + f.relative_to(adapters).as_posix()) for f in sorted(adapters.rglob("*.md"))]
+        hk = dual / "kit" / "herdr"
+        if (hk / "check_reading.py").is_file():  # the orchestrator playbook cites it, with or without herdr
+            dual_files += [(hk / n, f"tools/eee/{n}") for n in ("check_reading.py", "test_check_reading.py")]
+        if a.herdr:
+            dual_files += [(f, f"eee/handoff/r1/{f.name}") for f in sorted((hk / a.lang).glob("*.md"))]
+            if "claude" in harnesses:
+                dual_files.append((hk / "claude-settings.json", ".claude/settings.json"))
         for f, rel in dual_files:
             it.copy(f, rel)
         lines += [f"dual_origin: EEEMIAD-dual {dver} ({dcommit})", "dual_files:"]
         lines += [f"  {f.relative_to(dual).as_posix()} -> {rel}  sha256:{sha(f)[:12]}" for f, rel in dual_files]
-        dual_note = t["dual_log"].format(ver=dver, commit=dcommit)
+        dual_note = t["dual_log"].format(ver=dver, commit=dcommit) + (t["herdr_log"] if a.herdr else "")
     it.write("eee/kit/VERSION", "\n".join(lines) + "\n")
 
     # 3. verifiers and single gate
@@ -391,17 +448,22 @@ def main(argv=None) -> int:
         agents = agents.replace(t["desc_ph"], desc)
     if src_inputs and private:
         agents = agents.replace(t["private_ph"], t["private_rule"])
+    if dual:
+        agents = re.sub(r"(^\| `eee/log\.md` \|[^\n]*\n)", lambda m: m.group(1) + t["handoff_row"], agents, count=1, flags=re.M)
     it.write("AGENTS.md", agents)
     if "claude" in harnesses:
         it.write("CLAUDE.md", t["claude"])
     if "gemini" in harnesses:
         it.write("GEMINI.md", t["gemini"])
-    if "codex" in harnesses:
-        print(t["codex_note"])
+    for h in ("codex", "antigravity", "opencode"):
+        if h in harnesses:
+            print(t["codex_note"].format(h=h))
     it.write("README.md", t["readme"].format(name=name, desc=desc or t["desc_ph"]))
     it.write(".gitignore", GITIGNORE)
     if not dual:
         it.write("eee/playbooks/README.md", t["playbooks"])
+    else:
+        it.write("eee/handoff/.gitkeep", "")  # packages and answers between agents live here (dual cross-session rule 3)
     it.write(f"Plan/docs/{t['request']}", fill(it.template("request-template.md")).replace(t["date_ph"], today, 1))
     it.write(f"Plan/docs/{t['matrix']}", fill(it.template("request-matrix-template.md")).replace(t["date_ph"], today, 1))
     it.write(f"Plan/docs/{t['plan']}", fill(it.template("foundational-plan-template.md")))
@@ -417,7 +479,12 @@ def main(argv=None) -> int:
     pending = list(t["pending"])
     if dual:
         pending.insert(7, t["dual_pending"])  # before the first charter
-        before = before.replace("```\n", f"modo: dual   # EEEMIAD-dual\n```\n" if a.lang == "pt" else "mode: dual   # EEEMIAD-dual\n```\n", 1)
+        if a.herdr:
+            pending.insert(8, t["herdr_pending"])
+        mode = ("modo: dual   # EEEMIAD-dual\n" if a.lang == "pt" else "mode: dual   # EEEMIAD-dual\n")
+        if a.herdr:
+            mode += ("transporte: herdr   # EEEMIAD-dual docs 05\n" if a.lang == "pt" else "transport: herdr   # EEEMIAD-dual docs 05\n")
+        before = before.replace("```\n", mode + "```\n", 1)
     rows = "\n".join(f"| {i} | {w} | {who} |" for i, (w, who) in enumerate(pending, 1))
     state = before + pend_head + "\n\n" + t["state_phase_note"] + head + "\n|---|---|---|\n" + rows + "\n"
     it.write("eee/state/STATE.md", state)
@@ -451,6 +518,9 @@ def main(argv=None) -> int:
 
     print(t["done"].format(d=dest) + f" · {len(it.created)} file(s) · EEEMIAD {ver} ({commit})")
     print(t["next"])
+    if a.herdr:
+        kinds = {"antigravity": "agy"}  # herdr agent kinds differ from the product name
+        print(t["next_herdr"].format(d=dest, harnesses=", ".join(kinds.get(h, h) for h in harnesses)))
     return 0
 
 

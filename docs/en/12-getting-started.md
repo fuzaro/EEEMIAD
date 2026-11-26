@@ -153,9 +153,27 @@ python3 ~/EEEMIAD/starter/eee_init.py ~/projects/my-system --lang en --dual --ha
 | Option | Effect |
 |---|---|
 | `--dual` | installs the role playbooks (`eee/playbooks/`), the dual templates (brief, cross-session message, evaluation) and the Claude Code adapters (`.claude/`); looks for EEEMIAD-dual next to EEEMIAD, or use `--dual <folder>` |
-| `--harness` | the tools that will work in the project: `claude` (CLAUDE.md), `codex` (reads AGENTS.md directly), `gemini` (GEMINI.md) |
+| `--harness` | the tools that will work in the project: `claude` (CLAUDE.md), `codex`, `antigravity` and `opencode` (read AGENTS.md directly), `gemini` (GEMINI.md) |
 
 Before the first charter, the `STATE.md` list asks you to decide **who fills each role** (tool, model, repository copy). Three more rules apply in this mode: who checks is not who built; everything passed from one agent to another stays in a file in the repository; and **only you** answer when an agent asks for permission, never another agent. The full protocol is in EEEMIAD-dual.
+
+### Several agents at once, over herdr
+
+To have agents from different tools (for example, Claude Code, Codex and Antigravity) working together on the project, install [herdr](https://herdr.dev/tui/docs/) and create the project with `--herdr`:
+
+```bash
+python3 ~/EEEMIAD/starter/eee_init.py ~/projects/my-system --lang en --herdr --harness claude,codex,antigravity
+cd ~/projects/my-system && herdr          # open herdr IN the project folder
+```
+
+| What `--herdr` adds | What for |
+|---|---|
+| `eee/playbooks/orchestrator.md` | the coordinator's role: hands out packages, waits and checks; neither builds nor approves |
+| `eee/handoff/r1/01-reading-package.md` | the first round: each agent proves it read the project before it gets work |
+| `tools/eee/check_reading.py` | checks the answers against the repository itself and fails a verdict given by the author's own harness |
+| `.claude/settings.json` | the lock: Claude Code may not type into another agent's terminal |
+
+In herdr's first pane, start the orchestrator (for example, `claude`) and paste the text `eee_init` printed. From then on: **you answer every permission prompt that shows up in any pane**. Full guide: EEEMIAD-dual, doc 05.
 
 ## 9. When to read the rest
 

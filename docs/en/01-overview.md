@@ -78,14 +78,15 @@ flowchart TD
 
 ### Two modes of use
 
-The roles above can be filled in two ways. The methodology is the same; what changes is who fills each role and how the work passes from one to the next.
+The roles above can be filled in two ways, and the second has a variant with several agents at once. The methodology is the same; what changes is who fills each role and how the work passes from one to the next.
 
 | Mode | Who fills the roles | When to use | Extra cost | Where it lives |
 |---|---|---|---|---|
 | **Base** | one coding agent and one human; the human decides and closes `done@gate`, the agent builds, and verification comes from the adversarial tests and the gate | small projects or at the start; a single harness | none | this repository |
 | **Dual** | separate agents per role (decides, builds, writes the oracle, checks), preferably on **different harnesses and models**, with handoff through files in the repository | an arc with an architecture decision; an independent oracle wanted; a credential or machine elsewhere; reducing correlated error between who builds and who checks | one packet written per handoff and one more human approval per round | sibling repository **EEEMIAD-dual** (install: `eee_init --dual`, [12](12-getting-started.md)) |
+| **Dual over herdr** | dual mode with several agents working **at the same time**, on different harnesses, coordinated by a terminal multiplexer ([herdr](https://herdr.dev/tui/docs/) is the reference); an orchestrator hands out packages and waits, and checking is crossed between harnesses | three or more agents; repeated rounds; cross-checking | the multiplexer installed and the operator watching every agent's permission prompts | EEEMIAD-dual doc 05 (install: `eee_init --herdr`, [12 §8](12-getting-started.md#8-i-want-to-use-more-than-one-agent)) |
 
-Dual mode loosens no rule of base mode. It adds three: **who checks is not who built** (different harness or model, recorded in the charter), **the handoff lives in the repository** (the message carries only the path) and **no agent answers another agent's approval prompt**.
+Dual mode loosens no rule of base mode. It adds three: **who checks is not who built** (different harness or model, recorded in the charter), **the handoff lives in the repository** (the message carries only the path) and **no agent answers another agent's approval prompt**. Over herdr, the last rule is also a lock: the harness configuration denies the commands that type into another agent's terminal.
 
 ## 6. Reading map
 

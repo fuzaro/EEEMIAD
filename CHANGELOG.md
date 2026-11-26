@@ -2,6 +2,23 @@
 
 All notable changes to EEEMIAD are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [2.0.0] — 2026-11-26
+
+Several agents, from different tools and vendors, working on one project at the same time. Dual mode gains herdr as its reference transport, after a pilot with four agents on three harnesses.
+
+### Added
+- **`eee_init --herdr`** (implies `--dual`; needs EEEMIAD-dual ≥ 0.6.0): installs the orchestrator playbook, the reading-round package in `eee/handoff/r1/`, the checker `tools/eee/check_reading.py` with its disagreeable pair and, when Claude Code is among the harnesses, `.claude/settings.json` denying the commands that type into another agent's pane. The state records `transport: herdr` and a pending item for the reading round; the command prints the orchestrator's prompt with the herdr agent kinds. Refuses an EEEMIAD-dual without the herdr kit.
+- **Third row in the modes of use** (ch. 01 §5, README): *dual over herdr*, with when to use it and its cost. Ch. 12 §8 gains "Several agents at once, over herdr".
+- **Harnesses `antigravity` and `opencode`** in `--harness` (they read `AGENTS.md`; no adapter file).
+- **Logo**: the tabby cat (`assets/eeemiad-logo.png`, `assets/eeemiad-logo-256.png`) at the top of the README.
+
+### Changed
+- `--dual` always creates `eee/handoff/` (the handoff folder the playbooks and `AGENTS.md` cite) and installs `tools/eee/check_reading.py` when the kit has it.
+- The generated `AGENTS.md` lists `eee/handoff/` in its map under dual mode.
+
+### Why a major version
+The way of working changes, not only the tooling: from one agent with a human, or two agents taking turns, to several agents running at once with crossed checking and a lock between them. Projects created with 1.x keep working; to adopt the new mode, follow EEEMIAD-dual doc 05 §4.
+
 ## [1.8.0] — 2026-11-26
 
 EEEMIAD-dual becomes the second mode of use of EEE, installable in one command.

@@ -157,7 +157,7 @@ def test_dual_installs_playbooks_templates_and_adapters_with_no_dead_path():
             for tpl in (DUAL / "templates" / lang).glob("*.md"):
                 assert (dest / "eee/kit/templates" / tpl.name).is_file(), tpl.name
             adapters = list((dest / ".claude").rglob("*.md"))
-            assert len(adapters) == 9
+            assert len(adapters) == 10
             assert all(len(a.read_text(encoding="utf-8").splitlines()) <= 20 for a in adapters)  # thin adapters (dual doc 04 §4)
             assert all("eee/playbooks/" in a.read_text(encoding="utf-8") for a in adapters)
             files = list((dest / "eee/playbooks").glob("*.md")) + adapters + [dest / "AGENTS.md"]
@@ -180,3 +180,62 @@ def test_harness_choice_writes_only_the_adapters_asked_for():
         assert r.returncode == 0 and "AGENTS.md" in r.stdout
         assert (dest / "GEMINI.md").read_text(encoding="utf-8").startswith("@AGENTS.md")
         assert not (dest / "CLAUDE.md").exists() and not (dest / ".claude").exists()
+
+
+@pytest.mark.skipif(not (DUAL / "kit/herdr").is_dir(), reason="EEEMIAD-dual with kit/herdr not found next to EEEMIAD")
+def test_herdr_installs_orchestrator_reading_round_checker_and_lock():
+    for lang in ("pt", "en"):
+        with tempfile.TemporaryDirectory() as t:
+            dest = Path(t) / "proj"
+            r = _run(str(dest), "--herdr", "--harness", "claude,codex,antigravity", "--lang", lang, "--no-git")
+            assert r.returncode == 0, r.stdout + r.stderr
+            assert "herdr" in r.stdout and "agy" in r.stdout  # orchestrator prompt with herdr kinds
+            for rel in ["eee/playbooks/orchestrator.md", "eee/handoff/r1/01-reading-package.md", "tools/eee/check_reading.py",
+                        "tools/eee/test_check_reading.py", ".claude/settings.json", ".claude/skills/eee-orchestrator/SKILL.md"]:
+                assert (dest / rel).is_file(), rel
+            deny = __import__("json").loads((dest / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
+            assert "Bash(herdr pane send-keys:*)" in deny and "Bash(herdr agent send-keys:*)" in deny
+            state = (dest / "eee/state/STATE.md").read_text(encoding="utf-8")
+            assert re.search(r"^(transporte|transport): herdr", state, re.M) and "eee/handoff/r1/" in state
+            assert "| `eee/handoff/` |" in (dest / "AGENTS.md").read_text(encoding="utf-8")
+            files = [dest / "eee/playbooks/orchestrator.md", dest / "eee/handoff/r1/01-reading-package.md", dest / "AGENTS.md"]
+            assert _cited_paths_missing(dest, files) == []
+            # the installed checker reads the facts of this very project: a right answer passes, a wrong one fails
+            sys.path.insert(0, str(dest / "tools/eee"))
+            try:
+                import check_reading
+                exp = check_reading.expected(dest)
+                assert exp["gate_command"] == "tools/gate.sh" and exp["hard_rules"] == "8" and exp["open_pending"]
+                good = ("```yaml\nname: a1\nharness: codex\nmodel: m\nfiles_read: [AGENTS.md]\ngate_command: tools/gate.sh\n"
+                        f"hard_rules: 8\nopen_pending: {exp['open_pending']}\n```\n")
+                (dest / "eee/handoff/r1/r-a1.md").write_text(good, encoding="utf-8")
+                (dest / "eee/handoff/r1/r-b1.md").write_text(good.replace("a1", "b1").replace("hard_rules: 8", "hard_rules: 7"), encoding="utf-8")
+                assert check_reading.check_answer(dest / "eee/handoff/r1/r-a1.md", root=dest) == []
+                assert check_reading.check_answer(dest / "eee/handoff/r1/r-b1.md", root=dest) != []
+            finally:
+                sys.path.pop(0)
+                sys.modules.pop("check_reading", None)
+            # the installed disagreeable pair runs green in the new project
+            p = subprocess.run([sys.executable, str(dest / "tools/eee/test_check_reading.py")], capture_output=True, text=True)
+            assert p.returncode == 0, p.stdout + p.stderr
+
+
+@pytest.mark.skipif(not (DUAL / "kit/herdr").is_dir(), reason="EEEMIAD-dual with kit/herdr not found next to EEEMIAD")
+def test_herdr_without_claude_writes_no_claude_lock_and_plain_dual_has_no_reading_round():
+    with tempfile.TemporaryDirectory() as t:
+        dest = Path(t) / "proj"
+        assert _run(str(dest), "--herdr", "--harness", "codex,opencode", "--no-git").returncode == 0
+        assert not (dest / ".claude").exists() and (dest / "eee/handoff/r1/01-reading-package.md").is_file()
+        plain = Path(t) / "plain"
+        assert _run(str(plain), "--dual", str(DUAL), "--no-git").returncode == 0
+        assert (plain / "eee/handoff").is_dir() and not (plain / "eee/handoff/r1").exists()
+        assert not (plain / ".claude/settings.json").exists()
+        assert not re.search(r"^(transporte|transport):", (plain / "eee/state/STATE.md").read_text(encoding="utf-8"), re.M)
+
+
+def test_herdr_refuses_a_dual_folder_without_the_herdr_kit():
+    with tempfile.TemporaryDirectory() as t:
+        fake = Path(t) / "dual"
+        (fake / "kit/playbooks/pt").mkdir(parents=True)
+        assert _run(str(Path(t) / "p"), "--herdr", "--dual", str(fake), "--no-git").returncode == 2
+        assert not (Path(t) / "p").exists()

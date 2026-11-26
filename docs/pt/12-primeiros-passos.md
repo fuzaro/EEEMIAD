@@ -153,9 +153,27 @@ python3 ~/EEEMIAD/starter/eee_init.py ~/projetos/meu-sistema --dual --harness cl
 | Opção | Efeito |
 |---|---|
 | `--dual` | instala os playbooks por papel (`eee/playbooks/`), os templates do dual (brief, mensagem entre sessões, avaliação) e os adaptadores do Claude Code (`.claude/`); procura o EEEMIAD-dual ao lado do EEEMIAD, ou use `--dual <pasta>` |
-| `--harness` | as ferramentas que vão trabalhar no projeto: `claude` (CLAUDE.md), `codex` (lê o AGENTS.md direto), `gemini` (GEMINI.md) |
+| `--harness` | as ferramentas que vão trabalhar no projeto: `claude` (CLAUDE.md), `codex`, `antigravity` e `opencode` (leem o AGENTS.md direto), `gemini` (GEMINI.md) |
 
 Antes do primeiro charter, a lista do `STATE.md` pede que você decida **quem ocupa cada papel** (ferramenta, modelo, cópia do repositório). Três regras a mais valem nesse modo: quem confere não é quem fez; tudo o que passa de um agente para outro fica em arquivo no repositório; e **só você** responde quando um agente pede permissão, nunca outro agente. O protocolo completo está no EEEMIAD-dual.
+
+### Vários agentes ao mesmo tempo, com herdr
+
+Para pôr agentes de ferramentas diferentes (por exemplo, Claude Code, Codex e Antigravity) trabalhando juntos no projeto, instale o [herdr](https://herdr.dev/tui/docs/) e crie o projeto com `--herdr`:
+
+```bash
+python3 ~/EEEMIAD/starter/eee_init.py ~/projetos/meu-sistema --herdr --harness claude,codex,antigravity
+cd ~/projetos/meu-sistema && herdr        # abra o herdr NA pasta do projeto
+```
+
+| O que o `--herdr` acrescenta | Para quê |
+|---|---|
+| `eee/playbooks/orchestrator.md` | o papel de quem coordena: distribui pacotes, espera e confere; não constrói nem aprova |
+| `eee/handoff/r1/01-reading-package.md` | a primeira rodada: cada agente prova que leu o projeto antes de receber trabalho |
+| `tools/eee/check_reading.py` | confere as respostas contra o próprio repositório e reprova o veredito dado pelo mesmo harness do autor |
+| `.claude/settings.json` | a trava: o Claude Code fica proibido de digitar no terminal de outro agente |
+
+No primeiro pane do herdr, inicie o orquestrador (por exemplo, `claude`) e cole o texto que o `eee_init` imprimiu. Depois é com você: **todo pedido de permissão que aparecer em qualquer pane, você responde**. Guia completo: EEEMIAD-dual, doc 05.
 
 ## 9. Quando ler o resto
 

@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="assets/eeemiad-logo-256.png" alt="EEEMIAD · logo: gato tabby / tabby cat" width="160">
+</p>
+
+<p align="center">
   <img src="assets/eeemiad-banner.svg" alt="EEEMIAD — Engenharia Empírica Evolutiva" width="100%">
 </p>
 
@@ -8,7 +12,7 @@
 *Evolutionary Empirical Engineering — AI Methodology for Software Development*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.8.0-emerald.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-2.0.0-emerald.svg)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/Languages-PT_%7C_EN_(FR_%26_ES_scaffold)-purple.svg)](docs/)
 [![Hierarchy](https://img.shields.io/badge/Hierarchy-Plan_%E2%86%92_ADR_%E2%86%92_Spec_%E2%86%92_Code-orange.svg)](docs/pt/03-hierarquia-da-verdade.md)
 
@@ -46,6 +50,7 @@ A **Engenharia Empírica Evolutiva (EEE)** é uma disciplina de engenharia de so
 |---|---|---|
 | **Base** | um agente de código e um humano | `python3 starter/eee_init.py <pasta>` |
 | **Dual** | agentes separados por papel (decide, constrói, oráculo, confere), de preferência em **harnesses e modelos diferentes**, com handoff por arquivos no repositório | `python3 starter/eee_init.py <pasta> --dual --harness claude,codex,gemini` (requer o **[EEEMIAD-dual](#-repositórios-irmãos--sibling-repositories)** clonado ao lado) |
+| **Dual com herdr** 🆕 | o modo dual com vários agentes **ao mesmo tempo** (Claude Code, Codex, Antigravity, opencode…), coordenados pelo [herdr](https://herdr.dev/tui/docs/): um orquestrador distribui pacotes em arquivo, a conferência é cruzada entre harnesses e nenhum agente digita no terminal de outro | `python3 starter/eee_init.py <pasta> --herdr --harness claude,codex,antigravity` (requer o EEEMIAD-dual ≥ 0.6.0 e o herdr) |
 
 A metodologia é a mesma nos dois; o modo dual acrescenta regras e não afrouxa nenhuma ([01 §5](docs/pt/01-visao-geral.md#dois-modos-de-uso) · [EN](docs/en/01-overview.md#two-modes-of-use)). Este repositório apresenta a EEE; o modo dual vive no repositório irmão.
 
@@ -184,7 +189,7 @@ A EEE apoia-se em literatura clássica e recente: verdade pragmática e falseabi
 | Repositório | Papel |
 |---|---|
 | **EEEMIAD** (este) | A metodologia EEE: princípios, hierarquia, fases, regras, construção evolutiva, anti-padrões, guia. |
-| **EEEMIAD-dual** | O **modo dual** da EEE: papéis em agentes separados, de preferência em harnesses e modelos diferentes (reflexivo decide, executivo constrói, oráculo e conferente independentes), handoff por brief no repositório, reality-check de pré-voo, avaliação decisão por decisão. Kit instalável por `eee_init --dual`. |
+| **EEEMIAD-dual** | O **modo dual** da EEE: papéis em agentes separados, de preferência em harnesses e modelos diferentes (reflexivo decide, executivo constrói, oráculo e conferente independentes), handoff por brief no repositório, reality-check de pré-voo, avaliação decisão por decisão. Kit instalável por `eee_init --dual`; vários harnesses ao mesmo tempo com `eee_init --herdr` (doc 05). |
 
 ---
 
