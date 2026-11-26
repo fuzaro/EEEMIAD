@@ -2,6 +2,17 @@
 
 All notable changes to EEEMIAD are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.8.0] — 2026-11-26
+
+EEEMIAD-dual becomes the second mode of use of EEE, installable in one command.
+
+### Added
+- **Two modes of use** (ch. 01 §5, PT and EN; README): *base* (one coding agent and one human) and *dual* (separate agents per role, preferably on different harnesses and models, handoff through files in the repository). Dual mode adds three rules and loosens none: who checks is not who built; the handoff lives in the repository; no agent answers another agent's approval prompt.
+- **`eee_init --dual [folder]`**: installs EEEMIAD-dual's kit (role playbooks in `eee/playbooks/`, dual templates in `eee/kit/templates/`, Claude Code adapters in `.claude/`), records its origin and version in `eee/kit/VERSION`, marks `mode: dual` in the state and adds the pending item "decide the first arc's roles". Refuses a folder without the kit.
+- **`eee_init --harness claude,codex,gemini`**: writes each tool's entry point (`CLAUDE.md`, `GEMINI.md`; Codex reads `AGENTS.md` directly). Refuses an unknown harness.
+- Ch. 12 §8 *I want to use more than one agent* (PT and EN). Ch. 08 §5 points to dual mode and its install command.
+- Tests: the dual install has no dead path in playbooks, adapters or `AGENTS.md`; adapters stay thin (≤ 20 lines, pointer to `eee/playbooks/`).
+
 ## [1.7.0] — 2026-11-17
 
 A beginner's path into EEE: one command creates a new project, and one short chapter tells what to do next.

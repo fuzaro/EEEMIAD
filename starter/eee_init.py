@@ -16,9 +16,13 @@ What it does, without asking you to copy anything by hand:
   6. runs the gate once and records the result as entry #1 of the journal;
   7. creates the git repository and the first commit (unless --no-git).
 
+With --dual it also installs the multi-agent mode from EEEMIAD-dual (role playbooks in eee/playbooks/,
+dual templates in eee/kit/templates/, Claude Code adapters in .claude/). --harness names the agent tools
+that will work in the project (claude, codex, gemini), so each one finds its entry point.
+
 It never overwrites an existing file and refuses a destination that already has an AGENTS.md.
 Requires Python >= 3.8; the gate also needs bash (Linux, macOS, WSL or Git Bash on Windows).
-Exit: 0 ok · 2 refused (invalid destination or inputs) · 3 Python too old.
+Exit: 0 ok · 2 refused (invalid destination, inputs, EEEMIAD-dual folder or harness) · 3 Python too old.
 """
 
 import argparse
@@ -38,6 +42,7 @@ if sys.version_info < (3, 8):
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 HARNESS = REPO / "examples" / "verification-harness"
+HARNESSES = ("claude", "codex", "gemini")
 HARNESS_FILES = ["verify_hierarchy.py", "check_falsification.py", "gate.sh",
                  "typescript/verify_hierarchy_ts.py", "typescript/check_falsification_ts.py",
                  "typescript/sweep_ts.py", "typescript/README.md"]
@@ -101,6 +106,12 @@ GATE_REQUIRE=""
 # Comando da suíte de testes, ex.: "pytest -q tests" ou "npm test"
 GATE_SUITE=""
 """,
+        "refuse_dual": "recusado: EEEMIAD-dual não encontrado (falta kit/playbooks/pt) em {d}; clone-o ou passe --dual <pasta>",
+        "refuse_harness": "recusado: harness desconhecido {h}; use claude, codex ou gemini",
+        "dual_log": " Modo dual: EEEMIAD-dual {ver} ({commit}), playbooks em `eee/playbooks/`.",
+        "dual_pending": ("Modo dual: decidir os papéis do primeiro arco (quem decide, constrói, escreve o oráculo e confere: harness, modelo, worktree) e registrar no charter (`roles:`); quem confere não é quem fez", "quem decide"),
+        "codex_note": "codex: lê o AGENTS.md diretamente; nenhum adaptador necessário.",
+        "gemini": "@AGENTS.md\n\nAdaptador para ferramentas que leem GEMINI.md. O conteúdo canônico está em `AGENTS.md` e `eee/`; não acrescente regras aqui.\n",
         "done": "Projeto criado em {d}",
         "next": """
 Próximos passos (também em eee/state/STATE.md, seção Pendências):
@@ -172,6 +183,12 @@ GATE_REQUIRE=""
 # Test-suite command, e.g. "pytest -q tests" or "npm test"
 GATE_SUITE=""
 """,
+        "refuse_dual": "refused: EEEMIAD-dual not found (kit/playbooks/en missing) at {d}; clone it or pass --dual <folder>",
+        "refuse_harness": "refused: unknown harness {h}; use claude, codex or gemini",
+        "dual_log": " Dual mode: EEEMIAD-dual {ver} ({commit}), playbooks in `eee/playbooks/`.",
+        "dual_pending": ("Dual mode: decide the first arc's roles (who decides, builds, writes the oracle and checks: harness, model, worktree) and record them in the charter (`roles:`); who checks is not who built", "who decides"),
+        "codex_note": "codex: reads AGENTS.md directly; no adapter needed.",
+        "gemini": "@AGENTS.md\n\nAdapter for tools that read GEMINI.md. The canonical content is in `AGENTS.md` and `eee/`; do not add rules here.\n",
         "done": "Project created at {d}",
         "next": """
 Next steps (also in eee/state/STATE.md, Pending section):
@@ -235,13 +252,13 @@ def sha(p: Path) -> str:
     return h.hexdigest()
 
 
-def eeemiad_version():  # -> (version, commit)
-    m = re.search(r"^## \[(\d+\.\d+\.\d+)\]", (REPO / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+def repo_version(repo: Path = REPO, watched=("templates", "examples", "starter")):  # -> (version, commit)
+    m = re.search(r"^## \[(\d+\.\d+\.\d+)\]", (repo / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
     ver = "v" + m.group(1) if m else "v?"
     try:
-        commit = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"],
+        commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"],
                                 capture_output=True, text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "templates", "examples", "starter"],
+        dirty = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--", *watched],
                                capture_output=True, text=True).stdout.strip()
         commit += " +local changes" if dirty else ""
     except (OSError, subprocess.CalledProcessError):
@@ -273,6 +290,10 @@ def main(argv=None) -> int:
                     help="inputs hold real/private data: inventory them, do not copy them")
     ap.add_argument("--idioma", "--lang", dest="lang", choices=["pt", "en"], default="pt")
     ap.add_argument("--stack", choices=["py", "ts"], default="py", help="verifier flavour: py or ts (Next.js/TypeScript)")
+    ap.add_argument("--dual", nargs="?", const="", default=None, metavar="EEEMIAD-DUAL",
+                    help="install the multi-agent mode from EEEMIAD-dual (default folder: next to EEEMIAD)")
+    ap.add_argument("--harness", default="claude",
+                    help="comma-separated agent tools that will work here: claude, codex, gemini (default: claude)")
     ap.add_argument("--sem-git", "--no-git", dest="no_git", action="store_true")
     ap.add_argument("--sim", "--yes", dest="yes", action="store_true", help="never ask; use defaults")
     a = ap.parse_args(argv)
@@ -283,6 +304,16 @@ def main(argv=None) -> int:
         print(t["refuse_inside"]); return 2
     if (dest / "AGENTS.md").exists():
         print(t["refuse_agents"].format(d=dest)); return 2
+
+    harnesses = [h.strip() for h in a.harness.split(",") if h.strip()]
+    bad = [h for h in harnesses if h not in HARNESSES]
+    if bad:
+        print(t["refuse_harness"].format(h=", ".join(bad))); return 2
+    dual = None
+    if a.dual is not None:
+        dual = Path(a.dual).expanduser().resolve() if a.dual else REPO.parent / "EEEMIAD-dual"
+        if not (dual / "kit" / "playbooks" / a.lang).is_dir():
+            print(t["refuse_dual"].format(d=dual)); return 2
 
     interactive = sys.stdin.isatty() and not a.yes
     name = a.name or (ask(t["ask_name"], dest.name) if interactive else dest.name)
@@ -296,7 +327,7 @@ def main(argv=None) -> int:
         print(t["refuse_inputs"].format(d=src_inputs)); return 2
 
     today = dt.date.today().isoformat()
-    ver, commit = eeemiad_version()
+    ver, commit = repo_version()
     it = Init(dest, a.lang)
     dest.mkdir(parents=True, exist_ok=True)
 
@@ -312,6 +343,19 @@ def main(argv=None) -> int:
     lines = [f"origin: EEEMIAD {ver} ({commit})", f"copied_on: {today}", f"language: {a.lang}", "files:"]
     lines += [f"  templates/{a.lang}/{f.name}  sha256:{sha(f)[:12]}" for f in kit]
     lines += [f"  examples/verification-harness/{h}  sha256:{sha(HARNESS / h)[:12]}" for h in HARNESS_FILES]
+    dual_note = ""
+    if dual:
+        dver, dcommit = repo_version(dual, ("kit", "templates"))
+        dual_files = [(f, f"eee/kit/templates/{f.name}") for f in sorted((dual / "templates" / a.lang).glob("*.md"))]
+        dual_files += [(f, f"eee/playbooks/{f.name}") for f in sorted((dual / "kit" / "playbooks" / a.lang).glob("*.md"))]
+        if "claude" in harnesses:
+            adapters = dual / "kit" / "adapters" / a.lang / "claude"
+            dual_files += [(f, ".claude/" + f.relative_to(adapters).as_posix()) for f in sorted(adapters.rglob("*.md"))]
+        for f, rel in dual_files:
+            it.copy(f, rel)
+        lines += [f"dual_origin: EEEMIAD-dual {dver} ({dcommit})", "dual_files:"]
+        lines += [f"  {f.relative_to(dual).as_posix()} -> {rel}  sha256:{sha(f)[:12]}" for f, rel in dual_files]
+        dual_note = t["dual_log"].format(ver=dver, commit=dcommit)
     it.write("eee/kit/VERSION", "\n".join(lines) + "\n")
 
     # 3. verifiers and single gate
@@ -348,10 +392,16 @@ def main(argv=None) -> int:
     if src_inputs and private:
         agents = agents.replace(t["private_ph"], t["private_rule"])
     it.write("AGENTS.md", agents)
-    it.write("CLAUDE.md", t["claude"])
+    if "claude" in harnesses:
+        it.write("CLAUDE.md", t["claude"])
+    if "gemini" in harnesses:
+        it.write("GEMINI.md", t["gemini"])
+    if "codex" in harnesses:
+        print(t["codex_note"])
     it.write("README.md", t["readme"].format(name=name, desc=desc or t["desc_ph"]))
     it.write(".gitignore", GITIGNORE)
-    it.write("eee/playbooks/README.md", t["playbooks"])
+    if not dual:
+        it.write("eee/playbooks/README.md", t["playbooks"])
     it.write(f"Plan/docs/{t['request']}", fill(it.template("request-template.md")).replace(t["date_ph"], today, 1))
     it.write(f"Plan/docs/{t['matrix']}", fill(it.template("request-matrix-template.md")).replace(t["date_ph"], today, 1))
     it.write(f"Plan/docs/{t['plan']}", fill(it.template("foundational-plan-template.md")))
@@ -364,7 +414,11 @@ def main(argv=None) -> int:
         where = f"`{src_inputs}`" if private else f"`Plan/docs/{t['inputs']}/`"
         before += t["state_inputs"].format(where=where, copied=t["copied_no"] if private else t["copied_yes"], dir=t["inputs"])
     head = "| # | O que | Bloqueio / quem decide |" if a.lang == "pt" else "| # | What | Blocker / who decides |"
-    rows = "\n".join(f"| {i} | {w} | {who} |" for i, (w, who) in enumerate(t["pending"], 1))
+    pending = list(t["pending"])
+    if dual:
+        pending.insert(7, t["dual_pending"])  # before the first charter
+        before = before.replace("```\n", f"modo: dual   # EEEMIAD-dual\n```\n" if a.lang == "pt" else "mode: dual   # EEEMIAD-dual\n```\n", 1)
+    rows = "\n".join(f"| {i} | {w} | {who} |" for i, (w, who) in enumerate(pending, 1))
     state = before + pend_head + "\n\n" + t["state_phase_note"] + head + "\n|---|---|---|\n" + rows + "\n"
     it.write("eee/state/STATE.md", state)
 
@@ -380,7 +434,7 @@ def main(argv=None) -> int:
         gate_result = f"{verdict}; {t['gate_expected']}" if only_r2_without_tests else verdict
     journal = fill(it.template("evidence-journal-template.md"))
     journal = re.sub(r"^\| 1 \| (AAAA|YYYY)-MM-DD .*\n\| 2 \| .*\n",
-                     t["log_row"].format(date=today, ver=ver, commit=commit, inputs=inputs_note, gate=gate_result) + "\n",
+                     t["log_row"].format(date=today, ver=ver, commit=commit, inputs=inputs_note + dual_note, gate=gate_result) + "\n",
                      journal, count=1, flags=re.M)
     it.write("eee/log.md", journal)
 

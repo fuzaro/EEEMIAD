@@ -76,6 +76,17 @@ flowchart TD
     V -.->|drift| D
 ```
 
+### Dois modos de uso
+
+Os papéis acima podem ser ocupados de duas formas. A metodologia é a mesma; muda quem ocupa cada papel e como o trabalho passa de um para outro.
+
+| Modo | Quem ocupa os papéis | Quando usar | Custo extra | Onde está |
+|---|---|---|---|---|
+| **Base** | um agente de código e um humano; o humano decide e fecha `done@gate`, o agente constrói, e a verificação vem dos testes adversariais e do gate | projetos pequenos ou no começo; um só harness | nenhum | este repositório |
+| **Dual** | agentes separados por papel (decide, constrói, escreve o oráculo, confere), de preferência em **harnesses e modelos diferentes**, com handoff por arquivos no repositório | arco com decisão de arquitetura; oráculo independente desejado; credencial ou máquina em outro lugar; reduzir erro correlacionado entre quem faz e quem confere | um pacote escrito por handoff e mais uma aprovação humana por rodada | repositório irmão **EEEMIAD-dual** (instalação: `eee_init --dual`, [12](12-primeiros-passos.md)) |
+
+O modo dual não afrouxa nenhuma regra do modo base. Ele acrescenta três: **quem confere não é quem fez** (harness ou modelo diferente, registrado no charter), **o handoff vive no repositório** (a mensagem leva só o caminho) e **nenhum agente responde ao pedido de aprovação de outro**.
+
 ## 6. Mapa de leitura
 
 | Capítulo | Pergunta que responde |

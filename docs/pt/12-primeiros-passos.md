@@ -141,12 +141,28 @@ Depois do primeiro arco, repita **D** e **E** para o próximo item da matriz.
 | `tools/gate.sh` não roda no Windows | Use Git Bash ou WSL. |
 | Quero o kit de uma versão nova do EEEMIAD | Rodar o script de novo não sobrescreve nada. Atualize com `git pull` no EEEMIAD, copie os arquivos que mudaram para `eee/kit/` e `tools/eee/`, atualize `eee/kit/VERSION` e registre no diário. |
 
-## 8. Quando ler o resto
+## 8. Quero usar mais de um agente
+
+O caminho acima é o **modo base**: um agente e você. Para separar os papéis entre agentes diferentes (um decide, outro constrói, um terceiro escreve o oráculo sem ver o código, outro confere), use o **modo dual** ([01 §5](01-visao-geral.md#dois-modos-de-uso)):
+
+```bash
+git clone https://github.com/fuzaro/EEEMIAD-dual.git ~/EEEMIAD-dual     # ao lado do EEEMIAD
+python3 ~/EEEMIAD/starter/eee_init.py ~/projetos/meu-sistema --dual --harness claude,codex,gemini
+```
+
+| Opção | Efeito |
+|---|---|
+| `--dual` | instala os playbooks por papel (`eee/playbooks/`), os templates do dual (brief, mensagem entre sessões, avaliação) e os adaptadores do Claude Code (`.claude/`); procura o EEEMIAD-dual ao lado do EEEMIAD, ou use `--dual <pasta>` |
+| `--harness` | as ferramentas que vão trabalhar no projeto: `claude` (CLAUDE.md), `codex` (lê o AGENTS.md direto), `gemini` (GEMINI.md) |
+
+Antes do primeiro charter, a lista do `STATE.md` pede que você decida **quem ocupa cada papel** (ferramenta, modelo, cópia do repositório). Três regras a mais valem nesse modo: quem confere não é quem fez; tudo o que passa de um agente para outro fica em arquivo no repositório; e **só você** responde quando um agente pede permissão, nunca outro agente. O protocolo completo está no EEEMIAD-dual.
+
+## 9. Quando ler o resto
 
 Você não precisa ler tudo antes de começar. Leia quando a etapa pedir:
 
 - Etapas A–C: [08 §1 · Projeto novo](08-guia-de-aplicacao.md#1-projeto-novo-greenfield) e [03 · Hierarquia da Verdade](03-hierarquia-da-verdade.md).
 - Etapas D–E: [08 §3 · Checklist de condução de um arco](08-guia-de-aplicacao.md#3-checklist-de-condução-de-um-arco) e [06 · Construção Evolutiva](06-construcao-evolutiva.md).
 - Se os insumos descrevem um sistema que já existe: [08 §2 · Projeto legado](08-guia-de-aplicacao.md#2-projeto-legado-brownfield).
-- Para trabalhar com dois agentes ou dividir tarefas por nível de contexto: o repositório irmão EEEMIAD-dual.
+- Para dividir tarefas por nível de contexto dentro do modo dual: EEEMIAD-dual, doc 02.
 - Termos novos: [11 · Glossário](11-glossario.md).

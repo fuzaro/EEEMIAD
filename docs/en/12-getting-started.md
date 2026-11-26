@@ -141,12 +141,28 @@ After the first arc, repeat **D** and **E** for the next matrix item.
 | `tools/gate.sh` does not run on Windows | Use Git Bash or WSL. |
 | I want the kit of a newer EEEMIAD | Running the script again overwrites nothing. Update with `git pull` in EEEMIAD, copy the changed files into `eee/kit/` and `tools/eee/`, update `eee/kit/VERSION` and record it in the journal. |
 
-## 8. When to read the rest
+## 8. I want to use more than one agent
+
+The path above is **base mode**: one agent and you. To split the roles across different agents (one decides, another builds, a third writes the oracle without seeing the code, another checks), use **dual mode** ([01 §5](01-overview.md#two-modes-of-use)):
+
+```bash
+git clone https://github.com/fuzaro/EEEMIAD-dual.git ~/EEEMIAD-dual     # next to EEEMIAD
+python3 ~/EEEMIAD/starter/eee_init.py ~/projects/my-system --lang en --dual --harness claude,codex,gemini
+```
+
+| Option | Effect |
+|---|---|
+| `--dual` | installs the role playbooks (`eee/playbooks/`), the dual templates (brief, cross-session message, evaluation) and the Claude Code adapters (`.claude/`); looks for EEEMIAD-dual next to EEEMIAD, or use `--dual <folder>` |
+| `--harness` | the tools that will work in the project: `claude` (CLAUDE.md), `codex` (reads AGENTS.md directly), `gemini` (GEMINI.md) |
+
+Before the first charter, the `STATE.md` list asks you to decide **who fills each role** (tool, model, repository copy). Three more rules apply in this mode: who checks is not who built; everything passed from one agent to another stays in a file in the repository; and **only you** answer when an agent asks for permission, never another agent. The full protocol is in EEEMIAD-dual.
+
+## 9. When to read the rest
 
 You do not need to read everything before starting. Read when the stage asks for it:
 
 - Stages A–C: [08 §1 · New project](08-application-guide.md#1-new-project-greenfield) and [03 · Hierarchy of Truth](03-hierarchy-of-truth.md).
 - Stages D–E: [08 §3 · Arc checklist](08-application-guide.md) and [06 · Evolutionary Construction](06-evolutionary-construction.md).
 - If the inputs describe a system that already exists: [08 §2 · Legacy project](08-application-guide.md).
-- To work with two agents or split tasks by context level: the sibling repository EEEMIAD-dual.
+- To split tasks by context level within dual mode: EEEMIAD-dual, doc 02.
 - New terms: [11 · Glossary](11-glossary.md).

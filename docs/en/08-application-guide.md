@@ -181,7 +181,7 @@ EEE is tool-agnostic; the harness is not. It reads Python through the AST and Ty
 
 - **Skills:** [`eee-governance-sweep`](../../skills/eee-governance-sweep/SKILL.md) automates Phase 8; [`eee-adversarial-verifier`](../../skills/eee-adversarial-verifier/SKILL.md) instantiates the role *who verifies* (tests from the spec, without reading the code).
 - **Harness-neutral instructions:** one `AGENTS.md` entry point and canonical content in Markdown; each tool's own files are thin adapters checked by the gate (§8.2).
-- **Role division between agents:** the full instantiation with two agents (reflective and executive), with brief, pre-flight reality-check and decision-by-decision evaluation, is in the sibling repository `EEEMIAD-dual`.
+- **Dual mode (several agents, several harnesses):** the roles split across distinct agents, preferably on different harnesses and models, with brief, pre-flight reality-check, independent oracle and decision-by-decision evaluation, live in the sibling repository `EEEMIAD-dual` ([01 §5, two modes of use](01-overview.md#two-modes-of-use)). Install it in the project with `python3 starter/eee_init.py <folder> --dual --harness claude,codex,gemini`: role playbooks in `eee/playbooks/`, dual templates in `eee/kit/` and each tool's adapters.
 
 ## 6. Task division by context level (optional)
 

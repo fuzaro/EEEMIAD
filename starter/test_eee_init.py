@@ -127,3 +127,56 @@ def test_creates_a_git_repository_with_a_first_commit():
             assert "eee_init" in log.stdout and status == ""
         else:
             assert "git commit" in r.stdout
+
+
+DUAL = HERE.parent.parent / "EEEMIAD-dual"
+
+
+def _cited_paths_missing(dest: Path, files) -> list:
+    missing = []
+    for f in files:
+        for ref in re.findall(r"`((?:eee|tools|Plan|specs)/[^`<\s]*)`", f.read_text(encoding="utf-8")):
+            if not (dest / ref).exists():
+                missing.append(f"{f.relative_to(dest)} -> {ref}")
+    return missing
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.skipif(not (DUAL / "kit").is_dir(), reason="EEEMIAD-dual clone not found next to EEEMIAD")
+def test_dual_installs_playbooks_templates_and_adapters_with_no_dead_path():
+    for lang in ("pt", "en"):
+        with tempfile.TemporaryDirectory() as t:
+            dest = Path(t) / "proj"
+            r = _run(str(dest), "--dual", str(DUAL), "--lang", lang, "--no-git")
+            assert r.returncode == 0, r.stdout + r.stderr
+            assert sorted(p.name for p in (dest / "eee/playbooks").glob("*.md")) == \
+                sorted(p.name for p in (DUAL / "kit/playbooks" / lang).glob("*.md"))
+            assert not (dest / "eee/playbooks/README.md").exists()
+            for tpl in (DUAL / "templates" / lang).glob("*.md"):
+                assert (dest / "eee/kit/templates" / tpl.name).is_file(), tpl.name
+            adapters = list((dest / ".claude").rglob("*.md"))
+            assert len(adapters) == 9
+            assert all(len(a.read_text(encoding="utf-8").splitlines()) <= 20 for a in adapters)  # thin adapters (dual doc 04 §4)
+            assert all("eee/playbooks/" in a.read_text(encoding="utf-8") for a in adapters)
+            files = list((dest / "eee/playbooks").glob("*.md")) + adapters + [dest / "AGENTS.md"]
+            assert _cited_paths_missing(dest, files) == []
+            assert "dual_origin: EEEMIAD-dual v" in (dest / "eee/kit/VERSION").read_text(encoding="utf-8")
+            assert re.search(r"^(modo|mode): dual", (dest / "eee/state/STATE.md").read_text(encoding="utf-8"), re.M)
+
+
+def test_dual_refuses_a_folder_without_the_kit_and_an_unknown_harness():
+    with tempfile.TemporaryDirectory() as t:
+        assert _run(str(Path(t) / "p"), "--dual", t, "--no-git").returncode == 2
+        assert _run(str(Path(t) / "q"), "--harness", "claude,cobol", "--no-git").returncode == 2
+        assert not (Path(t) / "p").exists() and not (Path(t) / "q").exists()
+
+
+def test_harness_choice_writes_only_the_adapters_asked_for():
+    with tempfile.TemporaryDirectory() as t:
+        dest = Path(t) / "proj"
+        r = _run(str(dest), "--harness", "codex,gemini", "--no-git")
+        assert r.returncode == 0 and "AGENTS.md" in r.stdout
+        assert (dest / "GEMINI.md").read_text(encoding="utf-8").startswith("@AGENTS.md")
+        assert not (dest / "CLAUDE.md").exists() and not (dest / ".claude").exists()

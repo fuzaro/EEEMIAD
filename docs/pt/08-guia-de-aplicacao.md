@@ -181,7 +181,7 @@ A EEE é agnóstica de ferramenta; o harness, não. Ele lê Python pela AST e Ty
 
 - **Skills:** [`eee-governance-sweep`](../../skills/eee-governance-sweep/SKILL.md) automatiza a Fase 8; [`eee-adversarial-verifier`](../../skills/eee-adversarial-verifier/SKILL.md) instancia o papel *quem verifica* (testes a partir da spec, sem ler o código).
 - **Instruções neutras quanto ao harness:** um `AGENTS.md` de entrada e conteúdo canônico em Markdown; os arquivos próprios de cada ferramenta são adaptadores finos verificados pelo gate (§8.2).
-- **Divisão de papéis entre agentes:** a instanciação completa em dois agentes (reflexivo e executivo), com brief, reality-check de pré-voo e avaliação decisão por decisão, está no repositório irmão `EEEMIAD-dual`.
+- **Modo dual (vários agentes, vários harnesses):** os papéis separados em agentes distintos, de preferência em harnesses e modelos diferentes, com brief, reality-check de pré-voo, oráculo independente e avaliação decisão por decisão, estão no repositório irmão `EEEMIAD-dual` ([01 §5, dois modos de uso](01-visao-geral.md#dois-modos-de-uso)). Instale-o no projeto com `python3 starter/eee_init.py <pasta> --dual --harness claude,codex,gemini`: playbooks por papel em `eee/playbooks/`, templates do dual em `eee/kit/` e os adaptadores de cada ferramenta.
 
 ## 6. Divisão de tarefas por nível de contexto (opcional)
 
